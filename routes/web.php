@@ -28,6 +28,7 @@ Route::middleware('throttle:60,1')->group(function () {
     Route::get('/p/{token}', [PublicPlaylistController::class, 'show'])->name('public.playlist');
     Route::get('/p/{token}/cover', [PublicPlaylistController::class, 'cover'])->name('public.playlist.cover');
     Route::get('/p/{token}/pdf', [PublicPlaylistController::class, 'pdf'])->middleware('throttle:10,1')->name('public.playlist.pdf');
+    Route::get('/p/{token}/pdf/visualizar', [PublicPlaylistController::class, 'viewPdf'])->middleware('throttle:10,1')->name('public.playlist.pdf.view');
 });
 
 Route::middleware('auth')->group(function () {
@@ -44,14 +45,16 @@ Route::middleware('auth')->group(function () {
         Route::post('/songs/{song}/versions', [SongVersionController::class, 'store'])->name('songs.versions.store');
         Route::delete('/songs/{song}/versions/{version}', [SongVersionController::class, 'destroy'])->name('songs.versions.destroy');
         Route::resource('songs', SongController::class)->except(['index', 'show']);
-        Route::resource('tags', TagController::class)->except(['create', 'show', 'edit']);
     });
+    Route::resource('tags', TagController::class)->except(['create', 'show', 'edit'])->middleware('can:manage-tags');
     Route::get('/songs/{song}/pdf', [SongController::class, 'pdf'])->middleware('throttle:30,1')->name('songs.pdf');
     Route::get('/songs/{song}/docx', [SongController::class, 'docx'])->middleware('throttle:30,1')->name('songs.docx');
     Route::resource('songs', SongController::class)->only(['index', 'show']);
 
     Route::get('/playlists/{playlist}/sheets', [PlaylistController::class, 'sheets'])->name('playlists.sheets');
+    Route::post('/playlists/{playlist}/export', [PlaylistController::class, 'export'])->name('playlists.export');
     Route::get('/playlists/{playlist}/pdf', [PlaylistController::class, 'pdf'])->middleware('throttle:30,1')->name('playlists.pdf');
+    Route::get('/playlists/{playlist}/pdf/visualizar', [PlaylistController::class, 'viewPdf'])->middleware('throttle:30,1')->name('playlists.pdf.view');
     Route::get('/playlists/{playlist}/docx', [PlaylistController::class, 'docx'])->middleware('throttle:30,1')->name('playlists.docx');
     Route::get('/playlists/{playlist}/cover', [PlaylistController::class, 'cover'])->name('playlists.cover');
     Route::get('/playlists/{playlist}/texts/create', [PlaylistItemController::class, 'createText'])->name('playlists.texts.create');
@@ -75,4 +78,5 @@ Route::middleware('auth')->group(function () {
     Route::get('/settings', [SettingsController::class, 'edit'])->name('settings');
     Route::put('/settings/profile', [SettingsController::class, 'updateProfile'])->name('settings.profile');
     Route::put('/settings/password', [SettingsController::class, 'updatePassword'])->name('settings.password');
+    Route::put('/settings/theme', [SettingsController::class, 'updateTheme'])->name('settings.theme');
 });

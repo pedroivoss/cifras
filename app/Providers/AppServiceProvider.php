@@ -23,5 +23,7 @@ class AppServiceProvider extends ServiceProvider
     {
         Gate::define('manage-songs', fn (User $user) => $user->canManageSongs());
         Gate::define('manage-users', fn (User $user) => $user->is_admin);
+        // Tags organizam a biblioteca inteira: por enquanto só administradores criam/editam/excluem.
+        Gate::define('manage-tags', fn (User $user) => $user->is_admin);
     }
 }

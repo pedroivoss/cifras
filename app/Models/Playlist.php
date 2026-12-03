@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Http\Requests\PdfExportRequest;
+use App\Support\CoverStyle;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -11,7 +13,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
-#[Fillable(['name', 'description', 'event_date', 'cover_title', 'cover_image', 'cover_quote', 'is_public', 'allow_public_pdf'])]
+#[Fillable(['name', 'description', 'event_date', 'cover_title', 'cover_image', 'cover_quote', 'cover_style', 'is_public', 'allow_public_pdf', 'export_options'])]
 class Playlist extends Model
 {
     use HasFactory;
@@ -25,6 +27,38 @@ class Playlist extends Model
             'event_date' => 'date',
             'is_public' => 'boolean',
             'allow_public_pdf' => 'boolean',
+            'cover_style' => 'array',
+            'export_options' => 'array',
+        ];
+    }
+
+    /** URL amigável: /playlists/10-missa-2-domingo-advento (só o número no começo importa). */
+    public function getRouteKey(): string
+    {
+        return $this->getKey().'-'.Str::slug(Str::limit($this->name, 60, ''));
+    }
+
+    public function resolveRouteBinding($value, $field = null): ?self
+    {
+        return $field !== null
+            ? parent::resolveRouteBinding($value, $field)
+            : $this->whereKey((int) $value)->first();
+    }
+
+    /**
+     * Opções de PDF/Word salvas na playlist (as últimas usadas). Sem nada salvo, capa ligada só se houver capa da missa.
+     *
+     * @return array<string, mixed>
+     */
+    public function exportOptions(): array
+    {
+        $options = [...PdfExportRequest::DEFAULTS, 'cover' => $this->hasCustomCover(), ...($this->export_options ?? [])];
+
+        return [
+            ...$options,
+            'font_size' => (float) $options['font_size'],
+            'margin' => (int) $options['margin'],
+            ...array_map('boolval', array_intersect_key($options, array_flip(['cover', 'toc', 'page_break', 'lyrics', 'notes']))),
         ];
     }
 
@@ -79,6 +113,14 @@ class Playlist extends Model
     public function hasCustomCover(): bool
     {
         return filled($this->cover_title) || filled($this->cover_image) || filled($this->cover_quote);
+    }
+
+    /**
+     * @return array{title: array<string, mixed>, quote: array<string, mixed>}
+     */
+    public function coverStyle(): array
+    {
+        return CoverStyle::resolve($this->cover_style);
     }
 
     public function coverHeading(): string

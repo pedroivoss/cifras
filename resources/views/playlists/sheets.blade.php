@@ -5,6 +5,9 @@
     $pdfUrl = $public
         ? ($playlist->allow_public_pdf ? route('public.playlist.pdf', $playlist->share_token) : null)
         : route('playlists.pdf', $playlist);
+    $pdfViewUrl = $public
+        ? ($playlist->allow_public_pdf ? route('public.playlist.pdf.view', $playlist->share_token) : null)
+        : route('playlists.pdf.view', $playlist);
 @endphp
 <x-layouts.base :title="$playlist->name" class="bg-slate-50">
     <div class="mx-auto max-w-4xl px-4 pb-24 sm:px-6">
@@ -14,9 +17,10 @@
             @endunless
             @if ($playlist->hasCustomCover())
                 <div class="card mb-5 overflow-hidden p-4 text-center sm:p-6" data-testid="mass-cover">
-                    <p class="mb-4 text-left font-serif text-2xl font-bold text-balance sm:text-3xl">{{ $playlist->coverHeading() }}</p>
+                    @php($coverStyle = $playlist->coverStyle())
+                    <p class="mb-4 text-balance {{ \App\Support\CoverStyle::WEB_TITLE_CLASSES[$coverStyle['title']['size']] }}" style="{{ \App\Support\CoverStyle::css($coverStyle, 'title') }}">{{ $playlist->coverHeading() }}</p>
                     @if ($coverUrl)<img src="{{ $coverUrl }}" alt="" class="mx-auto max-h-[70vh] w-auto max-w-full rounded">@endif
-                    @if ($playlist->cover_quote)<p class="mt-4 font-serif text-lg font-bold whitespace-pre-line italic sm:text-xl">{{ $playlist->cover_quote }}</p>@endif
+                    @if ($playlist->cover_quote)<p class="mt-4 text-lg whitespace-pre-line sm:text-xl" style="{{ \App\Support\CoverStyle::css($coverStyle, 'quote') }}">{{ $playlist->cover_quote }}</p>@endif
                 </div>
             @endif
             <h1 class="text-2xl font-semibold tracking-tight text-balance">{{ $playlist->name }}</h1>
@@ -26,7 +30,7 @@
             @if ($playlist->description)<p class="mt-2 text-sm whitespace-pre-line text-slate-600">{{ $playlist->description }}</p>@endif
             @if ($pdfUrl)
                 <div class="mt-4 flex flex-wrap gap-2">
-                    <a href="{{ $pdfUrl }}?inline=1" target="_blank" class="btn-secondary"><x-icon name="eye" class="size-4" /> Ver PDF</a>
+                    <a href="{{ $pdfViewUrl }}" target="_blank" class="btn-secondary"><x-icon name="eye" class="size-4" /> Ver PDF</a>
                     <a href="{{ $pdfUrl }}" class="btn-primary"><x-icon name="pdf" class="size-4" /> Baixar PDF</a>
                     @unless ($public)<a href="{{ route('playlists.docx', $playlist) }}" class="btn-secondary"><x-icon name="word" class="size-4" /> Baixar Word</a>@endunless
                 </div>

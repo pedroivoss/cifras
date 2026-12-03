@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -31,12 +32,24 @@ class SettingsController extends Controller
     {
         $data = $request->validate([
             'current_password' => $request->user()->password ? ['required', 'current_password'] : ['nullable'],
-            'password' => ['required', 'confirmed', Password::min(8)],
+            'password' => ['required', 'confirmed', Password::min(8), ...($request->user()->password ? ['different:current_password'] : [])],
         ], [], ['current_password' => 'senha atual', 'password' => 'nova senha']);
 
-        $request->user()->update(['password' => $data['password']]);
+        $wasProvisional = $request->user()->must_change_password;
+        $request->user()->update(['password' => $data['password'], 'must_change_password' => false]);
         $request->session()->regenerate();
 
-        return back()->with('success', 'Senha alterada.');
+        return $wasProvisional
+            ? redirect()->route('dashboard')->with('success', 'Senha definida. Bem-vindo(a)!')
+            : back()->with('success', 'Senha alterada.');
+    }
+
+    public function updateTheme(Request $request): RedirectResponse
+    {
+        $data = $request->validate(['theme' => ['required', Rule::in(array_keys(User::THEMES))]]);
+
+        $request->user()->update($data);
+
+        return back();
     }
 }

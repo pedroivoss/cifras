@@ -5,7 +5,7 @@ namespace App\Policies;
 use App\Models\Tag;
 use App\Models\User;
 
-/** A biblioteca é compartilhada: todos veem; só quem tem permissão de músicas altera. */
+/** Todos veem as tags; criar, editar e excluir é só de administradores (quem cadastra músicas só escolhe). */
 class TagPolicy
 {
     public function view(User $user, Tag $model): bool
@@ -15,16 +15,16 @@ class TagPolicy
 
     public function create(User $user): bool
     {
-        return $user->canManageSongs();
+        return $user->is_admin;
     }
 
     public function update(User $user, Tag $model): bool
     {
-        return $user->canManageSongs();
+        return $user->is_admin;
     }
 
     public function delete(User $user, Tag $model): bool
     {
-        return $user->canManageSongs();
+        return $user->is_admin;
     }
 }

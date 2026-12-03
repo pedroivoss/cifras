@@ -39,7 +39,7 @@ class SongRequest extends FormRequest
             'notes' => ['nullable', 'string', 'max:5000'],
             'tags' => ['array'],
             'tags.*' => ['integer', Rule::exists('tags', 'id')],
-            'new_tags' => ['nullable', 'string', 'max:500'],
+            'new_tags' => ['nullable', 'string', 'max:500', Rule::prohibitedIf(fn () => $this->filled('new_tags') && $this->user()->cannot('manage-tags'))],
         ];
     }
 
@@ -59,6 +59,11 @@ class SongRequest extends FormRequest
     public function versionAttributes(): array
     {
         return SongVersionRequest::toVersionAttributes($this->validated());
+    }
+
+    public function messages(): array
+    {
+        return ['new_tags.prohibited' => 'Só o administrador cria tags novas. Escolha entre as existentes.'];
     }
 
     public function attributes(): array

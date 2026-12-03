@@ -18,7 +18,7 @@
         $stats = array_values(array_filter([
             ['Músicas', $songCount, 'songs.index', null],
             ['Playlists', $playlistCount, 'playlists.index', $playlistLimit ? 'de '.$playlistLimit : null],
-            auth()->user()->can('manage-songs') ? ['Tags', $tagCount, 'tags.index', null] : null,
+            auth()->user()->can('manage-tags') ? ['Tags', $tagCount, 'tags.index', null] : null,
         ]));
     @endphp
     <div @class(['mb-8 grid gap-3 sm:gap-4', 'grid-cols-3' => count($stats) === 3, 'grid-cols-2' => count($stats) === 2])>

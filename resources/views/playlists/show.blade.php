@@ -109,7 +109,10 @@
 
         <aside class="space-y-4">
             {{-- Exportação PDF / Word (mesmas opções) --}}
-            <form method="GET" action="{{ route('playlists.pdf', $playlist) }}" class="card space-y-3 p-4" data-testid="pdf-form">
+            @php($export = $playlist->exportOptions())
+            {{-- POST salva as opções na playlist e redireciona para o link limpo (…/pdf, …/pdf/visualizar, …/docx). --}}
+            <form method="POST" action="{{ route('playlists.export', $playlist) }}" class="card space-y-3 p-4" data-testid="pdf-form">
+                @csrf
                 <h2 class="flex items-center gap-2 font-semibold"><x-icon name="pdf" class="size-5 text-indigo-600" /> Exportar PDF ou Word</h2>
                 @if ($playlist->hasCustomCover())
                     <p class="text-xs text-slate-500">Capa da missa configurada em <a href="{{ route('playlists.edit', $playlist) }}" class="text-indigo-600 hover:underline">Editar</a>.</p>
@@ -117,25 +120,26 @@
                 <div class="grid grid-cols-2 gap-2 text-sm">
                     <label class="label col-span-2 mb-0" for="orientation">Orientação (A4)</label>
                     <select id="orientation" name="orientation" class="input col-span-2">
-                        <option value="portrait">Retrato</option>
-                        <option value="landscape">Paisagem</option>
+                        <option value="portrait" @selected($export['orientation'] === 'portrait')>Retrato</option>
+                        <option value="landscape" @selected($export['orientation'] === 'landscape')>Paisagem</option>
                     </select>
                     <div>
                         <label for="font_size" class="label">Fonte (pt)</label>
                         <select id="font_size" name="font_size" class="input">
-                            @foreach ([9, 10, 11, 12, 13, 14, 16] as $size)<option value="{{ $size }}" @selected($size === 11)>{{ $size }}</option>@endforeach
+                            @foreach ([9, 10, 11, 12, 13, 14, 16] as $size)<option value="{{ $size }}" @selected((float) $size === (float) $export['font_size'])>{{ $size }}</option>@endforeach
                         </select>
                     </div>
                     <div>
                         <label for="margin" class="label">Margem (mm)</label>
                         <select id="margin" name="margin" class="input">
-                            @foreach ([8, 10, 12, 15, 20, 25] as $m)<option value="{{ $m }}" @selected($m === 15)>{{ $m }}</option>@endforeach
+                            @foreach ([8, 10, 12, 15, 20, 25] as $m)<option value="{{ $m }}" @selected($m === (int) $export['margin'])>{{ $m }}</option>@endforeach
                         </select>
                     </div>
                 </div>
                 <fieldset class="space-y-1.5 text-sm">
                     <legend class="sr-only">Opções</legend>
-                    @foreach ([['page_break', 'Cada item em nova página', true], ['cover', 'Capa', $playlist->hasCustomCover()], ['toc', 'Sumário', false], ['lyrics', 'Mostrar letras', true], ['notes', 'Mostrar observações', false]] as [$name, $label, $checked])
+                    @foreach ([['page_break', 'Cada item em nova página'], ['cover', 'Capa'], ['toc', 'Sumário'], ['lyrics', 'Mostrar letras'], ['notes', 'Mostrar observações']] as [$name, $label])
+                        @php($checked = (bool) $export[$name])
                         <label class="flex items-center gap-2">
                             <input type="hidden" name="{{ $name }}" value="0">
                             <input type="checkbox" name="{{ $name }}" value="1" class="rounded border-slate-300 text-indigo-600" @checked($checked)> {{ $label }}
@@ -143,10 +147,11 @@
                     @endforeach
                 </fieldset>
                 <div class="flex gap-2 pt-1">
-                    <button name="inline" value="1" formtarget="_blank" class="btn-secondary flex-1"><x-icon name="eye" class="size-4" /> Visualizar</button>
-                    <button class="btn-primary flex-1" data-testid="download-pdf"><x-icon name="pdf" class="size-4" /> Baixar PDF</button>
+                    <button name="as" value="view" formtarget="_blank" class="btn-secondary flex-1" data-testid="view-pdf"><x-icon name="eye" class="size-4" /> Visualizar</button>
+                    <button name="as" value="pdf" class="btn-primary flex-1" data-testid="download-pdf"><x-icon name="pdf" class="size-4" /> Baixar PDF</button>
                 </div>
-                <button formaction="{{ route('playlists.docx', $playlist) }}" class="btn-secondary w-full" data-testid="download-docx"><x-icon name="word" class="size-4" /> Baixar Word (.docx) editável</button>
+                <button name="as" value="docx" class="btn-secondary w-full" data-testid="download-docx"><x-icon name="word" class="size-4" /> Baixar Word (.docx) editável</button>
+                <p class="text-xs text-slate-500">As opções ficam salvas nesta playlist (também valem para o PDF do link público).</p>
             </form>
 
             {{-- Compartilhamento --}}
@@ -184,8 +189,8 @@
     </div>
 
     {{-- Modal: adicionar músicas da biblioteca --}}
-    <div x-data="{ open: {{ $errors->has('song_ids') ? 'true' : 'false' }}, q: '', selected: [], library: @js($library),
-                   get filtered() { const t = this.q.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); return this.library.filter(s => !t || ((s.title + ' ' + (s.artist || '') + ' ' + s.tags).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').includes(t))); } }"
+    <div x-data="{ open: {{ $errors->has('song_ids') ? 'true' : 'false' }}, q: '', tag: '', selected: [], library: @js($library),
+                   get filtered() { const t = this.q.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); const tag = parseInt(this.tag); return this.library.filter(s => (!tag || s.tag_ids.includes(tag)) && (!t || ((s.title + ' ' + (s.artist || '') + ' ' + s.tags).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').includes(t)))); } }"
          @open-add.window="open = true; $nextTick(() => $refs.search.focus())" @keydown.escape.window="open = false">
         <div x-cloak x-show="open" class="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/40 sm:items-center sm:p-4" @click.self="open = false">
             <form method="POST" action="{{ route('playlists.items.store', $playlist) }}" class="flex max-h-[90vh] w-full max-w-lg flex-col rounded-t-2xl bg-white shadow-xl sm:rounded-2xl" role="dialog" aria-modal="true" aria-labelledby="add-title">
@@ -196,7 +201,14 @@
                 </div>
                 <div class="px-5 pt-4">
                     <label for="lib-search" class="sr-only">Buscar na biblioteca</label>
-                    <input id="lib-search" x-ref="search" x-model="q" type="search" placeholder="Título, artista ou tag…" class="input" autocomplete="off">
+                    <div class="flex gap-2">
+                        <input id="lib-search" x-ref="search" x-model="q" type="search" placeholder="Título, artista ou tag…" class="input min-w-0 flex-1" autocomplete="off">
+                        <label for="lib-tag" class="sr-only">Filtrar por tag</label>
+                        <select id="lib-tag" x-model="tag" class="input w-auto max-w-[45%]" data-testid="library-tag">
+                            <option value="">Todas as tags</option>
+                            @foreach ($tags as $tag)<option value="{{ $tag->id }}">{{ $tag->name }}</option>@endforeach
+                        </select>
+                    </div>
                     @error('song_ids')<p class="error">{{ $message }}</p>@enderror
                     <p class="mt-2 text-xs text-slate-500">A ordem de seleção é a ordem em que entram no fim da playlist. A mesma música pode ser adicionada mais de uma vez.</p>
                 </div>

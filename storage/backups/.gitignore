@@ -1,0 +1,3 @@
+# Backups do banco ficam só nesta máquina: nunca versionar (contêm e-mails e hashes de senha).
+*
+!.gitignore

@@ -31,7 +31,16 @@ class PublicPlaylistController extends Controller
 
         abort_unless($playlist->allow_public_pdf, 404);
 
-        return SongbookPdf::response(SongbookPdf::forPlaylist($playlist, $request->options($playlist->hasCustomCover())), $playlist->pdfFilename(), $request->boolean('inline'));
+        return SongbookPdf::response(SongbookPdf::forPlaylist($playlist, $request->options($playlist->exportOptions())), $playlist->pdfFilename(), $request->boolean('inline'));
+    }
+
+    public function viewPdf(PdfExportRequest $request, string $token): Response
+    {
+        $playlist = $this->resolve($token);
+
+        abort_unless($playlist->allow_public_pdf, 404);
+
+        return SongbookPdf::response(SongbookPdf::forPlaylist($playlist, $request->options($playlist->exportOptions())), $playlist->pdfFilename(), true);
     }
 
     public function cover(string $token): BinaryFileResponse

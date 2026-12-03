@@ -38,7 +38,8 @@ class AuthController extends Controller
             ]);
         }
 
-        $user = User::where(str_contains($login, '@') ? 'email' : 'username', $login)->first();
+        // Aceita o usuário ou o e-mail no mesmo campo (usuário nunca tem "@", então não há ambiguidade).
+        $user = User::where('username', $login)->orWhere('email', $login)->first();
 
         if (! $user || ! $user->password || ! Hash::check($credentials['password'], $user->password)) {
             RateLimiter::hit($throttleKey, 60);

@@ -70,6 +70,8 @@ class UserRequest extends FormRequest
 
         if ($this->filled('password')) {
             $attributes['password'] = $this->input('password');
+            // Senha definida pelo administrador é provisória: a pessoa troca no próximo acesso.
+            $attributes['must_change_password'] = ! $this->user()->is($this->route('user'));
         }
 
         return $attributes;

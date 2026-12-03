@@ -86,18 +86,23 @@
                     @forelse ($tags as $tag)
                         <label class="cursor-pointer">
                             <input type="checkbox" name="tags[]" value="{{ $tag->id }}" class="peer sr-only" @checked(in_array($tag->id, $selectedTags))>
-                            <span class="chip px-2.5 py-1 peer-checked:bg-indigo-600 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-indigo-500">{{ $tag->name }}</span>
+                            <span class="chip px-2.5 py-1 peer-checked:bg-indigo-600 peer-checked:text-on-accent peer-focus-visible:ring-2 peer-focus-visible:ring-indigo-500">{{ $tag->name }}</span>
                         </label>
                     @empty
                         <p class="text-sm text-slate-500">Nenhuma tag ainda.</p>
                     @endforelse
                 </div>
                 @error('tags.*')<p class="error">{{ $message }}</p>@enderror
-                <div>
-                    <label for="new_tags" class="label">Novas tags</label>
-                    <input id="new_tags" name="new_tags" value="{{ old('new_tags') }}" placeholder="Ex.: Natal, Mariana…" class="input">
-                    <p class="mt-1 text-xs text-slate-500">Separe por vírgula. Serão criadas e associadas.</p>
-                </div>
+                @can('manage-tags')
+                    <div>
+                        <label for="new_tags" class="label">Novas tags</label>
+                        <input id="new_tags" name="new_tags" value="{{ old('new_tags') }}" placeholder="Ex.: Natal, Mariana…" class="input">
+                        @error('new_tags')<p class="error">{{ $message }}</p>@enderror
+                        <p class="mt-1 text-xs text-slate-500">Separe por vírgula. Serão criadas e associadas.</p>
+                    </div>
+                @else
+                    <p class="text-xs text-slate-500">Falta alguma tag? Peça ao administrador para criar.</p>
+                @endcan
             </div>
 
             <div class="card space-y-4 p-5">

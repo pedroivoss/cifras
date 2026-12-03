@@ -29,7 +29,7 @@ class SongTest extends TestCase
 
     public function test_user_can_create_a_song_with_tags_and_new_tags(): void
     {
-        $user = User::factory()->songManager()->create();
+        $user = User::factory()->admin()->create();
         $tag = Tag::factory()->for($user)->create(['name' => 'Ofertório']);
 
         $response = $this->actingAs($user)->post('/songs', $this->validSong([
@@ -63,7 +63,7 @@ class SongTest extends TestCase
 
     public function test_songs_use_the_shared_tag_library(): void
     {
-        $user = User::factory()->songManager()->create();
+        $user = User::factory()->admin()->create();
         $tagFromSomeoneElse = Tag::factory()->create();
 
         $this->actingAs($user)->post('/songs', $this->validSong(['tags' => [$tagFromSomeoneElse->id], 'new_tags' => $tagFromSomeoneElse->name]))->assertSessionHasNoErrors();
@@ -131,6 +131,20 @@ Letra'])->assertForbidden();
         $this->actingAs($member)->get(route('tags.index'))->assertForbidden();
         $this->assertModelExists($song);
         $this->assertSame(1, Song::count());
+    }
+
+    public function test_song_managers_pick_existing_tags_but_cannot_create_new_ones(): void
+    {
+        $manager = User::factory()->songManager()->create();
+        $tag = Tag::factory()->create(['name' => 'Ofertório']);
+
+        $this->actingAs($manager)->get(route('songs.create'))->assertOk()->assertDontSee('name="new_tags"', false);
+        $this->actingAs($manager)->post('/songs', $this->validSong(['tags' => [$tag->id], 'new_tags' => 'Inventada']))->assertSessionHasErrors('new_tags');
+        $this->actingAs($manager)->post('/songs', $this->validSong(['tags' => [$tag->id]]))->assertSessionHasNoErrors();
+
+        $this->assertSame([$tag->id], Song::firstOrFail()->tags()->pluck('tags.id')->all());
+        $this->assertSame(1, Tag::count());
+        $this->actingAs($manager)->get(route('tags.index'))->assertForbidden();
     }
 
     public function test_song_managers_edit_songs_registered_by_anyone(): void

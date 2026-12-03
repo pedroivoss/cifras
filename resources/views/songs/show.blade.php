@@ -22,7 +22,7 @@
             <nav class="flex flex-wrap items-center gap-2" aria-label="Versões">
                 @foreach ($song->versions as $v)
                     <a href="{{ route('songs.show', [$song, 'v' => $v->id]) }}" data-testid="version-tab"
-                       @class(['rounded-full px-3 py-1 text-sm font-medium ring-1 ring-inset', 'bg-indigo-600 text-white ring-indigo-600' => $v->is($version), 'bg-white text-slate-700 ring-slate-300 hover:bg-slate-50' => ! $v->is($version)])
+                       @class(['rounded-full px-3 py-1 text-sm font-medium ring-1 ring-inset', 'bg-indigo-600 text-on-accent ring-indigo-600' => $v->is($version), 'bg-white text-slate-700 ring-slate-300 hover:bg-slate-50' => ! $v->is($version)])
                        @if ($v->is($version)) aria-current="page" @endif>{{ $v->name }}</a>
                 @endforeach
                 @can('update', $song)
@@ -96,7 +96,7 @@
                 @if ($playlists->isEmpty())
                     <p class="text-sm text-slate-500"><a href="{{ route('playlists.create') }}" class="text-indigo-600 hover:underline">Crie uma playlist</a> primeiro.</p>
                 @else
-                    <form method="POST" x-data="{ id: '{{ $playlists->first()->id }}' }" :action="'{{ url('playlists') }}/' + id + '/items'" class="space-y-2">
+                    <form method="POST" x-data="{ id: '{{ $suggestedPlaylistId }}' }" :action="'{{ url('playlists') }}/' + id + '/items'" class="space-y-2">
                         @csrf
                         <input type="hidden" name="song_ids[]" value="{{ $song->id }}">
                         <input type="hidden" name="semitones" value="{{ $t }}">

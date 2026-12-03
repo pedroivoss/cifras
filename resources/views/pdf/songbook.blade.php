@@ -48,10 +48,11 @@
 </head>
 <body>
     @if ($options['cover'] && $playlist && $playlist->hasCustomCover())
+        @php($coverStyle = $playlist->coverStyle())
         <div class="mass-cover">
-            <h1>{{ $playlist->coverHeading() }}</h1>
+            <h1 style="{{ \App\Support\CoverStyle::css($coverStyle, 'title', pdf: true) }}">{{ $playlist->coverHeading() }}</h1>
             @if ($image = $playlist->coverImageDataUri())<img src="{{ $image }}" alt="">@endif
-            @if ($playlist->cover_quote)<div class="quote">{!! nl2br(e($playlist->cover_quote)) !!}</div>@endif
+            @if ($playlist->cover_quote)<div class="quote" style="{{ \App\Support\CoverStyle::css($coverStyle, 'quote', pdf: true) }}">{!! nl2br(e($playlist->cover_quote)) !!}</div>@endif
         </div>
         @php($first = false)
     @elseif ($options['cover'] && $playlist)

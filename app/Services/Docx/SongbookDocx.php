@@ -7,6 +7,7 @@ use App\Models\PlaylistItem;
 use App\Models\SongVersion;
 use App\Services\Chords\ChordSheet;
 use App\Services\Pdf\SongbookPdf;
+use App\Support\CoverStyle;
 use Illuminate\Http\Response;
 use RuntimeException;
 use ZipArchive;
@@ -28,8 +29,6 @@ final class SongbookDocx
     private const MONO_FONT = 'Courier New';
 
     private const SANS_FONT = 'Arial';
-
-    private const SERIF_FONT = 'Times New Roman';
 
     private const EMU_PER_TWIP = 635;
 
@@ -167,14 +166,22 @@ final class SongbookDocx
         $first = true;
 
         if ($options['cover'] && $playlist?->hasCustomCover()) {
-            $xml .= self::paragraph(self::run($playlist->coverHeading(), ['size' => 52, 'bold' => true, 'font' => self::SERIF_FONT]), ['after' => 280]);
+            $style = $playlist->coverStyle();
+            $runProps = fn (string $part) => [
+                'size' => CoverStyle::points($style, $part) * 2,
+                'bold' => $style[$part]['bold'],
+                'italic' => $style[$part]['italic'],
+                'font' => CoverStyle::FONTS[$style[$part]['font']]['docx'],
+            ];
+
+            $xml .= self::paragraph(self::run($playlist->coverHeading(), $runProps('title')), ['after' => 280, 'jc' => CoverStyle::docxAlign($style['title']['align'])]);
 
             if ($image) {
                 $xml .= self::paragraph(self::drawing($image, $page), ['jc' => 'center']);
             }
 
             if ($playlist->cover_quote) {
-                $xml .= self::paragraph(self::runs($playlist->cover_quote, ['size' => 30, 'bold' => true, 'italic' => true, 'font' => self::SERIF_FONT]), ['jc' => 'center', 'before' => 280]);
+                $xml .= self::paragraph(self::runs($playlist->cover_quote, $runProps('quote')), ['jc' => CoverStyle::docxAlign($style['quote']['align']), 'before' => 280]);
             }
 
             $first = false;

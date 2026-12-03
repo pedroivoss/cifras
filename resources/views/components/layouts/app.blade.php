@@ -4,7 +4,7 @@
         ['dashboard', 'Dashboard', 'home', 'dashboard'],
         ['songs.index', 'Músicas', 'music', 'songs.*'],
         ['playlists.index', 'Playlists', 'list', 'playlists.*'],
-        auth()->user()->can('manage-songs') ? ['tags.index', 'Tags', 'tag', 'tags.*'] : null,
+        auth()->user()->can('manage-tags') ? ['tags.index', 'Tags', 'tag', 'tags.*'] : null,
         auth()->user()->can('manage-users') ? ['admin.users.index', 'Usuários', 'users', 'admin.users.*'] : null,
         ['settings', 'Configurações', 'cog', 'settings*'],
     ]));
@@ -43,6 +43,14 @@
             </nav>
             <div class="border-t border-slate-200 p-3">
                 <p class="truncate px-3 pb-2 text-xs text-slate-500">{{ auth()->user()->name }}</p>
+                @php($isDark = auth()->user()->themePreference() === 'dark')
+                <form method="POST" action="{{ route('settings.theme') }}">
+                    @csrf @method('PUT')
+                    <input type="hidden" name="theme" value="{{ $isDark ? 'light' : 'dark' }}">
+                    <button class="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100" data-testid="theme-toggle">
+                        <x-icon :name="$isDark ? 'sun' : 'moon'" /> {{ $isDark ? 'Tema claro' : 'Tema escuro' }}
+                    </button>
+                </form>
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
                     <button class="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100">

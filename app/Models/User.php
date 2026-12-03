@@ -13,7 +13,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Str;
 
-#[Fillable(['name', 'username', 'email', 'password', 'is_admin', 'can_manage_songs', 'playlist_limit', 'is_active', 'google_id', 'last_login_at'])]
+#[Fillable(['name', 'username', 'email', 'password', 'is_admin', 'can_manage_songs', 'playlist_limit', 'is_active', 'google_id', 'last_login_at', 'must_change_password', 'theme'])]
 #[Hidden(['password', 'remember_token', 'google_id'])]
 class User extends Authenticatable
 {
@@ -34,6 +34,7 @@ class User extends Authenticatable
             'is_admin' => 'boolean',
             'can_manage_songs' => 'boolean',
             'is_active' => 'boolean',
+            'must_change_password' => 'boolean',
             'playlist_limit' => 'integer',
         ];
     }
@@ -47,6 +48,13 @@ class User extends Authenticatable
     protected function email(): Attribute
     {
         return Attribute::set(fn (?string $value) => $value === null ? null : Str::lower(trim($value)));
+    }
+
+    public const THEMES = ['light' => 'Claro', 'dark' => 'Escuro', 'system' => 'Automático (igual ao aparelho)'];
+
+    public function themePreference(): string
+    {
+        return array_key_exists((string) $this->theme, self::THEMES) ? $this->theme : 'light';
     }
 
     /** Cadastrar/editar músicas, versões e tags: administradores ou quem recebeu a permissão. */

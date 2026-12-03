@@ -15,7 +15,7 @@ class TagAndDashboardTest extends TestCase
 
     public function test_tag_crud(): void
     {
-        $user = User::factory()->songManager()->create();
+        $user = User::factory()->admin()->create();
 
         $this->actingAs($user)->post('/tags', ['name' => 'Canto Mariano', 'color' => '#aa0000'])->assertRedirect(route('tags.index'));
         $tag = Tag::firstOrFail();
@@ -37,12 +37,15 @@ class TagAndDashboardTest extends TestCase
     {
         Tag::factory()->create(['name' => 'Louvor']);
 
-        $this->actingAs(User::factory()->songManager()->create())->post('/tags', ['name' => 'Louvor'])->assertSessionHasErrors('slug');
+        $this->actingAs(User::factory()->admin()->create())->post('/tags', ['name' => 'Louvor'])->assertSessionHasErrors('slug');
     }
 
-    public function test_common_users_cannot_manage_tags(): void
+    public function test_only_admins_manage_tags(): void
     {
         $tag = Tag::factory()->create();
+
+        $this->actingAs(User::factory()->songManager()->create())->post('/tags', ['name' => 'X'])->assertForbidden();
+        $this->actingAs(User::factory()->songManager()->create())->delete(route('tags.destroy', $tag))->assertForbidden();
 
         $this->actingAs(User::factory()->create())->post('/tags', ['name' => 'X'])->assertForbidden();
         $this->actingAs(User::factory()->create())->put(route('tags.update', $tag), ['name' => 'X'])->assertForbidden();

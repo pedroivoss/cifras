@@ -21,7 +21,7 @@
                     @foreach ($tags as $tag)
                         <label class="cursor-pointer">
                             <input type="checkbox" name="tags[]" value="{{ $tag->id }}" class="peer sr-only" @checked(in_array($tag->id, $selectedTags)) @change="$el.form.submit()">
-                            <span class="chip px-2.5 py-1 ring-1 ring-transparent peer-checked:bg-indigo-600 peer-checked:text-white peer-focus-visible:ring-indigo-500">{{ $tag->name }}</span>
+                            <span class="chip px-2.5 py-1 ring-1 ring-transparent peer-checked:bg-indigo-600 peer-checked:text-on-accent peer-focus-visible:ring-indigo-500">{{ $tag->name }}</span>
                         </label>
                     @endforeach
                 </div>

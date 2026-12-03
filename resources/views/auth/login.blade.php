@@ -2,7 +2,7 @@
     <div class="flex min-h-full items-center justify-center px-4 py-12">
         <div class="w-full max-w-sm">
             <div class="mb-8 text-center">
-                <div class="mx-auto mb-4 flex size-12 items-center justify-center rounded-xl bg-indigo-600 text-white"><x-icon name="music" class="size-6" /></div>
+                <div class="mx-auto mb-4 flex size-12 items-center justify-center rounded-xl bg-indigo-600 text-on-accent"><x-icon name="music" class="size-6" /></div>
                 <h1 class="text-2xl font-semibold tracking-tight">Cifra <span class="text-indigo-600">Ivo Company</span></h1>
                 <p class="mt-1 text-sm text-slate-500">Cifras, repertórios e PDFs</p>
             </div>

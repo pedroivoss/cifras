@@ -77,8 +77,13 @@ class SongController extends Controller
             'version' => $version,
             'sheet' => Transposer::forVersion($version, $semitones),
             'keyOptions' => $version->original_key ? Key::options($version->original_key) : [],
-            'playlists' => $request->user()->playlists()->orderBy('name')->get(['id', 'name']),
-            'inPlaylists' => $song->playlistItems()->with('playlist:id,name')->get()->pluck('playlist')->unique('id'),
+            'playlists' => $playlists = $request->user()->playlists()->orderBy('name')->get(['id', 'name', 'created_at']),
+            // Sugestão: a playlist que a pessoa criou por último (a da próxima missa, normalmente).
+            'suggestedPlaylistId' => $playlists->sortByDesc(fn ($p) => [$p->created_at, $p->id])->first()?->id,
+            // Só as playlists da própria pessoa: a biblioteca é compartilhada, as playlists não.
+            'inPlaylists' => $song->playlistItems()
+                ->whereHas('playlist', fn ($query) => $query->where('user_id', $request->user()->id))
+                ->with('playlist:id,name')->get()->pluck('playlist')->unique('id'),
         ]);
     }
 

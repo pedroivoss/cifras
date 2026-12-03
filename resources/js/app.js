@@ -172,4 +172,36 @@ Alpine.data('playlistEditor', ({ items, reorderUrl, itemUrl }) => ({
     },
 }));
 
+/** Formulário da playlist: prévia ao vivo da capa (título, imagem, passagem e formatação). */
+Alpine.data('coverEditor', ({ name, title, quote, image, style, fonts, sizes, quotePt }) => ({
+    name,
+    title,
+    quote,
+    image,
+    style,
+    removeImage: false,
+
+    pickImage(event) {
+        const file = event.target.files[0];
+        if (file) {
+            this.image = URL.createObjectURL(file);
+            this.removeImage = false;
+        }
+    },
+
+    /** Tamanhos em pontos convertidos para a largura da folha (A4 = 595 pt). */
+    css(part) {
+        const s = this.style[part];
+        const pt = part === 'title' ? sizes[s.size] : quotePt;
+        return {
+            fontFamily: fonts[s.font],
+            fontSize: (pt / 595) * 100 + 'cqw',
+            fontWeight: s.bold ? 'bold' : 'normal',
+            fontStyle: s.italic ? 'italic' : 'normal',
+            textAlign: s.align,
+            lineHeight: 1.25,
+        };
+    },
+}));
+
 Alpine.start();

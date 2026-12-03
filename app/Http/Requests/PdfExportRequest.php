@@ -21,28 +21,37 @@ class PdfExportRequest extends FormRequest
             'lyrics' => ['nullable', 'boolean'],
             'notes' => ['nullable', 'boolean'],
             'inline' => ['nullable', 'boolean'],
+            'as' => ['nullable', 'in:view,pdf,docx'],
         ];
     }
 
+    /** Padrões: A4 retrato, fonte 11, margem 15 mm, uma música por página, com letras. */
+    public const DEFAULTS = [
+        'orientation' => 'portrait', 'font_size' => 11.0, 'margin' => 15, 'cover' => false,
+        'toc' => false, 'page_break' => true, 'lyrics' => true, 'notes' => false,
+    ];
+
     /**
-     * Opções com os padrões: A4 retrato, sem sumário, uma música por página; capa só quando pedida
-     * (ou, sem escolha explícita, quando a playlist tem capa personalizada).
+     * Opções da exportação: parte das salvas na playlist (ou dos padrões) e aplica o que vier no pedido.
+     * Links antigos com ?orientation=…&cover=… continuam funcionando.
      *
+     * @param  ?array<string, mixed>  $base
      * @return array{orientation: string, font_size: float, margin: int, cover: bool, toc: bool, page_break: bool, lyrics: bool, notes: bool}
      */
-    public function options(bool $coverByDefault = false): array
+    public function options(?array $base = null): array
     {
-        $has = fn (string $key, bool $default) => $this->has($key) ? $this->boolean($key) : $default;
+        $base = [...self::DEFAULTS, ...($base ?? [])];
+        $has = fn (string $key) => $this->has($key) ? $this->boolean($key) : (bool) $base[$key];
 
         return [
-            'orientation' => $this->input('orientation', 'portrait'),
-            'font_size' => (float) $this->input('font_size', 11),
-            'margin' => (int) $this->input('margin', 15),
-            'cover' => $has('cover', $coverByDefault),
-            'toc' => $has('toc', false),
-            'page_break' => $has('page_break', true),
-            'lyrics' => $has('lyrics', true),
-            'notes' => $has('notes', false),
+            'orientation' => $this->input('orientation', $base['orientation']),
+            'font_size' => (float) $this->input('font_size', $base['font_size']),
+            'margin' => (int) $this->input('margin', $base['margin']),
+            'cover' => $has('cover'),
+            'toc' => $has('toc'),
+            'page_break' => $has('page_break'),
+            'lyrics' => $has('lyrics'),
+            'notes' => $has('notes'),
         ];
     }
 }

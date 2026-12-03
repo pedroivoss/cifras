@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests;
 
+use App\Support\CoverStyle;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class PlaylistRequest extends FormRequest
 {
@@ -26,6 +28,12 @@ class PlaylistRequest extends FormRequest
             'cover_quote' => ['nullable', 'string', 'max:1000'],
             'cover_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png', 'max:5120', 'dimensions:max_width=8000,max_height=8000'],
             'remove_cover_image' => ['nullable', 'boolean'],
+            'cover_style' => ['nullable', 'array'],
+            'cover_style.*.align' => ['nullable', Rule::in(array_keys(CoverStyle::ALIGNS))],
+            'cover_style.*.font' => ['nullable', Rule::in(array_keys(CoverStyle::FONTS))],
+            'cover_style.*.bold' => ['nullable', 'boolean'],
+            'cover_style.*.italic' => ['nullable', 'boolean'],
+            'cover_style.title.size' => ['nullable', Rule::in(array_keys(CoverStyle::SIZES))],
         ];
     }
 
@@ -36,7 +44,13 @@ class PlaylistRequest extends FormRequest
      */
     public function playlistAttributes(): array
     {
-        return $this->safe()->only(['name', 'description', 'event_date', 'cover_title', 'cover_quote']);
+        $attributes = $this->safe()->only(['name', 'description', 'event_date', 'cover_title', 'cover_quote']);
+
+        if ($this->has('cover_style')) {
+            $attributes['cover_style'] = CoverStyle::resolve($this->input('cover_style'));
+        }
+
+        return $attributes;
     }
 
     public function attributes(): array

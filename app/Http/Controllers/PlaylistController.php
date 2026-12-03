@@ -7,6 +7,7 @@ use App\Http\Requests\PlaylistRequest;
 use App\Models\Playlist;
 use App\Models\PlaylistItem;
 use App\Models\Song;
+use App\Models\Tag;
 use App\Models\User;
 use App\Services\Chords\Key;
 use App\Services\Chords\Transposer;
@@ -61,9 +62,14 @@ class PlaylistController extends Controller
         return redirect()->route('playlists.show', $playlist)->with('success', 'Playlist criada. Agora adicione as músicas.');
     }
 
-    public function show(Request $request, Playlist $playlist): View
+    public function show(Request $request, Playlist $playlist): View|RedirectResponse
     {
         Gate::authorize('view', $playlist);
+
+        // Links antigos (/playlists/10) vão para o endereço com o nome (/playlists/10-missa-de-domingo).
+        if ($request->route()->originalParameter('playlist') !== $playlist->getRouteKey()) {
+            return redirect()->route('playlists.show', $playlist, 301);
+        }
 
         $playlist->load(['items.song.versions', 'items.version']);
 
@@ -81,7 +87,9 @@ class PlaylistController extends Controller
                     'key' => $song->versions->first()?->original_key,
                     'versions' => $song->versions->count(),
                     'tags' => $song->tags->pluck('name')->join(', '),
+                    'tag_ids' => $song->tags->pluck('id')->values(),
                 ]),
+            'tags' => Tag::whereHas('songs')->orderBy('name')->get(['id', 'name']),
         ]);
     }
 
@@ -224,22 +232,43 @@ class PlaylistController extends Controller
         return back()->with('success', 'Novo link gerado. O link anterior deixou de funcionar.');
     }
 
+    /** Salva as opções do formulário na playlist e abre o link limpo (sem parâmetros na URL). */
+    public function export(PdfExportRequest $request, Playlist $playlist): RedirectResponse
+    {
+        Gate::authorize('update', $playlist);
+
+        $playlist->update(['export_options' => $request->options($playlist->exportOptions())]);
+
+        return redirect()->route(match ($request->input('as')) {
+            'view' => 'playlists.pdf.view',
+            'docx' => 'playlists.docx',
+            default => 'playlists.pdf',
+        }, $playlist);
+    }
+
     public function pdf(PdfExportRequest $request, Playlist $playlist): Response
     {
         Gate::authorize('view', $playlist);
 
         return SongbookPdf::response(
-            SongbookPdf::forPlaylist($playlist, $request->options($playlist->hasCustomCover())),
+            SongbookPdf::forPlaylist($playlist, $request->options($playlist->exportOptions())),
             $playlist->pdfFilename(),
             $request->boolean('inline'),
         );
+    }
+
+    public function viewPdf(PdfExportRequest $request, Playlist $playlist): Response
+    {
+        Gate::authorize('view', $playlist);
+
+        return SongbookPdf::response(SongbookPdf::forPlaylist($playlist, $request->options($playlist->exportOptions())), $playlist->pdfFilename(), true);
     }
 
     public function docx(PdfExportRequest $request, Playlist $playlist): Response
     {
         Gate::authorize('view', $playlist);
 
-        return SongbookDocx::response(SongbookDocx::forPlaylist($playlist, $request->options($playlist->hasCustomCover())), $playlist->docxFilename());
+        return SongbookDocx::response(SongbookDocx::forPlaylist($playlist, $request->options($playlist->exportOptions())), $playlist->docxFilename());
     }
 
     /**
